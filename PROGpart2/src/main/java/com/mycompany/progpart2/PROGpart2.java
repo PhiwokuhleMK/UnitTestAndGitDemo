@@ -3,6 +3,7 @@
  */
 
 package com.mycompany.progpart2;
+import java.util.ArrayList;
 import javax.swing.JOptionPane;
 import java.util.Random;
 /**
@@ -10,6 +11,13 @@ import java.util.Random;
  * @author lab_services_student
  */
 public class PROGpart2 {
+    // Arrays to to store the messages recorded
+    static ArrayList<Message> sentMessages = new ArrayList<>();
+    static ArrayList<String> disregardedMessages = new ArrayList<>();
+    static ArrayList<String> storedMessages = new ArrayList<>();
+    static ArrayList<String> messageHashes = new ArrayList<>();
+    static ArrayList<String> messageIDs = new ArrayList<>();
+    
 
     public static void main(String[] args) {
        
@@ -17,7 +25,7 @@ public class PROGpart2 {
         JOptionPane.showMessageDialog(null, "Welcome to QuickChat", "QUICKCHAT APP", JOptionPane.INFORMATION_MESSAGE);     //Welcome message
 
         while (true) {
-            String[] options = {"Send Messages", "Show Recent Messages", "Quit"};    //Promt the user to make a choice 
+            String[] options = {"Send Messages", "Show stored Messages","Manage Sent Messages", "Quit"};    //Promt the user to make a choice 
             int choice = JOptionPane.showOptionDialog(
                 null,
                 "Choose an option:",
@@ -34,9 +42,12 @@ public class PROGpart2 {
                 sendMessages();
                 
             } else if (choice == 1) {                                  // Show Recent Messages
-                JOptionPane.showMessageDialog(null, "Coming soon...");
+                showStoredMessages();
                 
-            } else if (choice == 2 || choice == JOptionPane.CLOSED_OPTION) { // Quit(close the app)
+            } else if (choice == 2){
+                manageSentMessages();
+                
+            } else if (choice == 3 || choice == JOptionPane.CLOSED_OPTION) { // Quit(close the app)
                 JOptionPane.showMessageDialog(null, "Goodbye:)");
                 System.exit(0);
             }
@@ -47,7 +58,9 @@ public class PROGpart2 {
         int count = 0;  
         while (true) {
             String input = JOptionPane.showInputDialog("How many messages would you like to send?");   //Asking the user how many messages are they going to use 
-            if (input == null) return;    //if non try again
+            if (input == null) return;    
+            
+            //if non try again
             try {
                 count = Integer.parseInt(input);
                 if (count > 0) break;
@@ -59,6 +72,7 @@ public class PROGpart2 {
 
         for (int i = 0; i < count; i++) {
             String messageID = generateMessageID();
+            messageIDs.add(messageID);
 
             // Get recipient number
             String recipient = "";
@@ -84,7 +98,9 @@ public class PROGpart2 {
 
            
             String hash = generateMessageHash(messageID, i, messageText);      // Genetate message hash
-
+             messageHashes.add(hash);
+             Message msg = new Message(messageID, recipient, messageText, hash);
+             
             // Show message summary
             JOptionPane.showMessageDialog(null,"Message ID: " + messageID +"\nRecipient: " + recipient +"\nHash: " + hash);    // Show message summary
         
@@ -102,13 +118,16 @@ public class PROGpart2 {
             );
 
             switch (action) {
-                case 0: // display if user chooses to Send message 
+                case 0: // display if user chooses to Send message
+                    sentMessages.add(msg);
                     JOptionPane.showMessageDialog(null, "Message successfully sent.");
                     break;
                 case 1: // display if user chooses to Store message
+                  storedMessages.add(msg.toString());
                    JOptionPane.showMessageDialog(null, "Message successfully stored.");
                     break;
                 case 2: //display if user chooses to Delete message 
+                    disregardedMessages.add(msg.toString());
                     JOptionPane.showMessageDialog(null, "Message deleted.");
                     break;
                 default:
@@ -117,6 +136,113 @@ public class PROGpart2 {
             }
 }
 }
+    private static void showStoredMessages() {
+        if (storedMessages.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "No stored messages.");
+        } else {
+            StringBuilder output = new StringBuilder("Stored Messages:\n\n");
+            for (String msg : storedMessages) {
+                output.append(msg).append("\n\n");
+            }
+            JOptionPane.showMessageDialog(null, output.toString());
+        }
+    }
+    private static void manageSentMessages() {  //Promt the useer to do something with the message they typed 
+        String[] actions = {
+            "a. Display senders & recipients",
+            "b. Longest sent message",
+            "c. Search by Message ID",
+            "d. Search by recipient",
+            "e. Delete by message hash",
+            "f. Full sent report",
+            "Back"
+                 };
+
+        while (true) {
+            int act = JOptionPane.showOptionDialog(
+                null,
+                "Select a message action:",
+                "MANAGE SENT MESSAGES",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                actions,
+                actions[0]
+            );
+            if (act == 0) {
+                if (sentMessages.isEmpty()) {           //Display senders & recipients
+                    JOptionPane.showMessageDialog(null, "No messages sent.");
+                    continue;
+                }
+                StringBuilder sb = new StringBuilder("Senders & Recipients:\n");
+                for (Message m : sentMessages) {
+                    sb.append("Sender: User | Recipient: ").append(m.recipient).append("\n");
+                }
+                JOptionPane.showMessageDialog(null, sb.toString());
+                
+                
+                } else if (act == 1) {                   //Longest sent message
+                if (sentMessages.isEmpty()) {
+                    JOptionPane.showMessageDialog(null, "No messages sent.");
+                    continue;
+                }
+                Message longest = sentMessages.get(0);
+                for (Message m : sentMessages) {
+                    if (m.text.length() > longest.text.length()) {
+                        longest = m;
+                    }
+                }
+                JOptionPane.showMessageDialog(null, "Longest Message:\n" + longest);
+
+            } else if (act == 2) {                    // Search by recipient
+                String idSearch = JOptionPane.showInputDialog("Enter Message ID to search:");
+                if (idSearch == null) return;
+                boolean found = false;
+                for (Message m : sentMessages) {
+                    if (m.id.equals(idSearch)) {
+                        JOptionPane.showMessageDialog(null, "Recipient: " + m.recipient + "\nMessage: " + m.text);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    JOptionPane.showMessageDialog(null, "Message ID not found.");
+                    }
+                
+                } else if (act == 3) {            // Search by Message ID
+                String recipientSearch = JOptionPane.showInputDialog("Enter recipient number:");
+                if (recipientSearch == null) return;
+                StringBuilder matches = new StringBuilder();
+                for (Message m : sentMessages) {
+                    if (m.recipient.equals(recipientSearch)) {
+                        matches.append(m).append("\n\n");
+                    }
+                }
+                JOptionPane.showMessageDialog(null, matches.length() > 0 ? matches.toString() : "No messages found.");
+
+            } else if (act == 4) {              // Delete by message hash
+                String hashToDelete = JOptionPane.showInputDialog("Enter message hash to delete:");
+                if (hashToDelete == null) return;
+                boolean removed = sentMessages.removeIf(m -> m.hash.equals(hashToDelete));
+                JOptionPane.showMessageDialog(null, removed ? "Message deleted." : "Hash not found.");
+                
+                 } else if (act == 5) {             //Full sent report
+                if (sentMessages.isEmpty()) {
+                    JOptionPane.showMessageDialog(null, "No messages sent.");
+                    continue;
+                }
+                StringBuilder report = new StringBuilder("Sent Messages Report:\n\n");
+                for (Message m : sentMessages) {
+                    report.append(m).append("\n\n");
+                }
+                JOptionPane.showMessageDialog(null, report.toString());
+            } else {
+                break;
+            }
+        }
+    }
+
+
     
 
     private static String generateMessageID() { //Auto generate the MessageID
@@ -137,6 +263,27 @@ public class PROGpart2 {
         return hashPrefix + " " + firstWord + " " + lastWord;
     }
     }
+
+class Message {                 // Message class
+    String id;
+    String recipient;
+    String text;
+    String hash;
+
+    Message(String id, String recipient, String text, String hash) {
+        this.id = id;
+        this.recipient = recipient;
+        this.text = text;
+        this.hash = hash;
+    }
+
+    public String toString() {
+        return "Message ID: " + id +
+               "\nRecipient: " + recipient +
+               "\nMessage: " + text +
+               "\nHash: " + hash;
+    }
+}
      
          
      
